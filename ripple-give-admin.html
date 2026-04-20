@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ripple Give — Admin Panel</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0a0a0f; color: #fff; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; color: rgba(255,255,255,0.5); transition: all 0.15s; margin-bottom: 3px; border: none; background: none; width: 100%; text-align: left; }
+  .nav-item:hover { background: rgba(255,255,255,0.06); color: #fff; }
+  .nav-item.active { background: rgba(34,211,238,0.12); color: #22d3ee; }
+  .stat-card { background: #1a1a24; border: 0.5px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 16px; }
+  .panel { background: #1a1a24; border: 0.5px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .panel-title { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.4); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .cause-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 0.5px solid rgba(255,255,255,0.06); }
+  .cause-row:last-child { border-bottom: none; }
+  .cause-emoji { width: 38px; height: 38px; background: #252530; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .progress-bar { height: 4px; background: #252530; border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 2px; background: #34d399; }
+  .badge-pending { background: rgba(251,191,36,0.15); color: #fbbf24; }
+  .badge-live { background: rgba(52,211,153,0.15); color: #34d399; }
+  .badge-denied { background: rgba(248,113,113,0.15); color: #f87171; }
+  .action-btn { padding: 5px 12px; border-radius: 6px; font-size: 11px; border: none; cursor: pointer; font-weight: 500; transition: all 0.15s; }
+  .btn-approve { background: rgba(52,211,153,0.15); color: #34d399; }
+  .btn-approve:hover { background: rgba(52,211,153,0.3); }
+  .btn-deny { background: rgba(248,113,113,0.1); color: #f87171; }
+  .btn-deny:hover { background: rgba(248,113,113,0.25); }
+  .btn-edit { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.6); }
+  .btn-edit:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  .btn-remove { background: rgba(248,113,113,0.1); color: #f87171; }
+  .btn-remove:hover { background: rgba(248,113,113,0.25); }
+  .tab { padding: 7px 16px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 0.5px solid rgba(255,255,255,0.1); background: transparent; color: rgba(255,255,255,0.4); transition: all 0.15s; }
+  .tab:hover { color: #fff; }
+  .tab.active { background: rgba(34,211,238,0.12); color: #22d3ee; border-color: rgba(34,211,238,0.3); }
+  .donor-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 0.5px solid rgba(255,255,255,0.05); font-size: 13px; }
+  .donor-row:last-child { border-bottom: none; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: rgba(34,211,238,0.15); color: #22d3ee; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 500; flex-shrink: 0; }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal-box { background: #1a1a24; border: 0.5px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 28px; width: 440px; max-width: 94vw; }
+  .field-label { font-size: 11px; color: rgba(255,255,255,0.4); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .field-input { width: 100%; background: #252530; border: 0.5px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 9px 12px; color: #fff; font-size: 13px; outline: none; font-family: system-ui; margin-bottom: 12px; }
+  .field-input:focus { border-color: rgba(34,211,238,0.4); }
+  .field-textarea { width: 100%; background: #252530; border: 0.5px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 9px 12px; color: #fff; font-size: 13px; outline: none; resize: vertical; min-height: 70px; font-family: system-ui; margin-bottom: 12px; }
+  .btn-primary { background: #22d3ee; color: #0a0a0f; border: none; padding: 9px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn-primary:hover { background: #38e8ff; }
+  .btn-secondary { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.6); border: none; padding: 9px 20px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+  .btn-secondary:hover { background: rgba(255,255,255,0.12); }
+  .section { display: none; }
+  .section.active { display: block; }
+  .alert { padding: 10px 14px; border-radius: 8px; font-size: 12px; margin-bottom: 16px; display: none; }
+  .alert.show { display: block; }
+  .alert-success { background: rgba(52,211,153,0.12); color: #34d399; border: 0.5px solid rgba(52,211,153,0.25); }
+  .alert-danger { background: rgba(248,113,113,0.12); color: #f87171; border: 0.5px solid rgba(248,113,113,0.25); }
+  .empty-state { text-align: center; padding: 40px; color: rgba(255,255,255,0.25); font-size: 13px; }
+  .toggle { display: flex; align-items: center; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.6); cursor: pointer; margin-bottom: 18px; }
+  .toggle-switch { width: 36px; height: 20px; background: #252530; border-radius: 10px; position: relative; transition: background 0.2s; flex-shrink: 0; }
+  .toggle-switch.on { background: rgba(34,211,238,0.5); }
+  .toggle-knob { width: 14px; height: 14px; background: #fff; border-radius: 50%; position: absolute; top: 3px; left: 3px; transition: left 0.2s; }
+  .toggle-switch.on .toggle-knob { left: 19px; }
+  .donation-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 0.5px solid rgba(255,255,255,0.05); font-size: 12px; color: rgba(255,255,255,0.5); }
+  .donation-item:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<div style="display:flex; min-height:100vh;">
+
+  <!-- SIDEBAR -->
+  <div style="width:210px; background:#111118; border-right:0.5px solid rgba(255,255,255,0.08); padding:20px 12px; flex-shrink:0; position:sticky; top:0; height:100vh;">
+    <div style="display:flex; align-items:center; gap:8px; padding:4px 12px 24px;">
+      <div style="width:28px;height:28px;background:#22d3ee;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#0a0a0f;font-weight:700;font-size:14px;">R</div>
+      <div>
+        <div style="font-size:14px;font-weight:600;">Ripple Give</div>
+        <div style="font-size:10px;color:rgba(255,255,255,0.3);">Admin Panel</div>
+      </div>
+    </div>
+
+    <button class="nav-item active" onclick="switchSection('dashboard',this)">📊 Dashboard</button>
+    <button class="nav-item" onclick="switchSection('causes',this)">💚 Causes</button>
+    <button class="nav-item" onclick="switchSection('applications',this)">
+      📝 Applications
+      <span id="pendingBadge" style="margin-left:auto;background:rgba(251,191,36,0.2);color:#fbbf24;font-size:10px;padding:1px 7px;border-radius:20px;"></span>
+    </button>
+    <button class="nav-item" onclick="switchSection('donors',this)">🫶 Donors</button>
+    <button class="nav-item" onclick="switchSection('settings',this)">⚙️ Settings</button>
+
+    <div style="position:absolute;bottom:20px;left:24px;font-size:11px;color:rgba(255,255,255,0.2);">Signed in as Admin</div>
+  </div>
+
+  <!-- MAIN -->
+  <div style="flex:1; padding:28px; overflow:auto;">
+    <div id="alert" class="alert"></div>
+
+    <!-- DASHBOARD -->
+    <div id="section-dashboard" class="section active">
+      <div style="font-size:20px;font-weight:600;margin-bottom:20px;">Overview</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;">
+        <div class="stat-card">
+          <div style="font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Total raised</div>
+          <div id="stat-raised" style="font-size:26px;font-weight:600;color:#34d399;">$0</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:4px;">All time</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Active causes</div>
+          <div id="stat-live" style="font-size:26px;font-weight:600;">0</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:4px;">Live on site</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Pending review</div>
+          <div id="stat-pending" style="font-size:26px;font-weight:600;color:#fbbf24;">0</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:4px;">Applications</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Total donors</div>
+          <div id="stat-donors" style="font-size:26px;font-weight:600;">0</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:4px;">Unique</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="panel">
+          <div class="panel-title">Recent donations</div>
+          <div id="dashDonations"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Live causes</div>
+          <div id="dashCauses"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAUSES -->
+    <div id="section-causes" class="section">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div style="font-size:20px;font-weight:600;">Manage causes</div>
+        <button class="btn-primary" onclick="openAddCause()">+ Add cause</button>
+      </div>
+      <div class="panel"><div id="causesAdmin"></div></div>
+    </div>
+
+    <!-- APPLICATIONS -->
+    <div id="section-applications" class="section">
+      <div style="font-size:20px;font-weight:600;margin-bottom:16px;">Applications</div>
+      <div style="display:flex;gap:6px;margin-bottom:20px;">
+        <button class="tab active" onclick="filterApps('all',this)">All</button>
+        <button class="tab" onclick="filterApps('pending',this)">Pending</button>
+        <button class="tab" onclick="filterApps('live',this)">Approved</button>
+        <button class="tab" onclick="filterApps('denied',this)">Denied</button>
+      </div>
+      <div class="panel"><div id="appsAdmin"></div></div>
+    </div>
+
+    <!-- DONORS -->
+    <div id="section-donors" class="section">
+      <div style="font-size:20px;font-weight:600;margin-bottom:20px;">Donor list</div>
+      <div class="panel"><div id="donorsAdmin"></div></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="section-settings" class="section">
+      <div style="font-size:20px;font-weight:600;margin-bottom:20px;">Site settings</div>
+      <div class="panel" style="margin-bottom:16px;">
+        <div class="panel-title">Platform controls</div>
+        <div class="toggle" onclick="toggleSetting(this)"><div class="toggle-switch on"><div class="toggle-knob"></div></div> Site live (accepting donations)</div>
+        <div class="toggle" onclick="toggleSetting(this)"><div class="toggle-switch on"><div class="toggle-knob"></div></div> Accepting new applications</div>
+        <div class="toggle" onclick="toggleSetting(this)"><div class="toggle-switch on"><div class="toggle-knob"></div></div> Show live donation feed</div>
+        <div class="toggle" onclick="toggleSetting(this)"><div class="toggle-switch"><div class="toggle-knob"></div></div> Maintenance mode</div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Platform details</div>
+        <div class="field-label">Site name</div>
+        <input class="field-input" value="Ripple Give" id="siteName">
+        <div class="field-label">Tagline</div>
+        <input class="field-input" value="Real help starts here" id="siteTagline">
+        <div class="field-label">Contact email</div>
+        <input class="field-input" value="hello@ripplegive.com" id="contactEmail">
+        <button class="btn-primary" onclick="saveSettings()">Save changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT CAUSE MODAL -->
+<div class="modal-overlay" id="causeModal">
+  <div class="modal-box">
+    <div id="causeModalTitle" style="font-size:16px;font-weight:600;margin-bottom:20px;">Add a cause</div>
+    <div class="field-label">Title</div>
+    <input class="field-input" id="causeTitle" placeholder="e.g. Food support for single mom + 2 kids">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div>
+        <div class="field-label">Location</div>
+        <input class="field-input" id="causeLocation" placeholder="St. Louis, MO">
+      </div>
+      <div>
+        <div class="field-label">Emoji</div>
+        <input class="field-input" id="causeEmoji" placeholder="🍎" maxlength="2">
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div>
+        <div class="field-label">Goal ($)</div>
+        <input class="field-input" id="causeGoal" type="number" placeholder="500">
+      </div>
+      <div>
+        <div class="field-label">Raised so far ($)</div>
+        <input class="field-input" id="causeRaised" type="number" placeholder="0">
+      </div>
+    </div>
+    <div class="field-label">Story</div>
+    <textarea class="field-textarea" id="causeStory" placeholder="Share what this family needs and why..."></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">
+      <button class="btn-secondary" onclick="closeCauseModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveCause()">Save cause</button>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW APPLICATION MODAL -->
+<div class="modal-overlay" id="appModal">
+  <div class="modal-box">
+    <div style="font-size:16px;font-weight:600;margin-bottom:20px;">Application details</div>
+    <div id="appModalContent"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;" id="appModalBtns"></div>
+  </div>
+</div>
+
+<script>
+let causes = [];
+let applications = [
+  { id: 1, name: "Maria Gonzalez", location: "St. Louis, MO", need: "Rent assistance — facing eviction in 7 days. Family of 3.", goal: 1800, status: "pending", submitted: "Apr 2", emoji: "🏠" },
+  { id: 2, name: "Darnell Williams", location: "Ferguson, MO", need: "My son needs a winter coat + school supplies before Monday.", goal: 280, status: "pending", submitted: "Apr 3", emoji: "🎒" },
+  { id: 3, name: "Lisa Park", location: "South City, MO", need: "Single mom — out of food and formula for my newborn.", goal: 300, status: "live", submitted: "Mar 28", emoji: "🍼" }
+];
+let donors = [
+  { name: "Emily Chen", amount: 420, cause: "Food Support", date: "Apr 3" },
+  { name: "David Patel", amount: 300, cause: "School Supplies", date: "Apr 2" },
+  { name: "Maria Lopez", amount: 250, cause: "Housing Relief", date: "Apr 1" },
+  { name: "James Wilson", amount: 180, cause: "Food Support", date: "Apr 1" },
+  { name: "Anonymous", amount: 50, cause: "General Fund", date: "Mar 31" }
+];
+let editingCauseId = null;
+let appFilter = 'all';
+
+function switchSection(name, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  el.classList.add('active');
+  hideAlert();
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'causes') renderCausesAdmin();
+  if (name === 'applications') renderApps();
+  if (name === 'donors') renderDonors();
+}
+
+function showAlert(msg, type) {
+  const el = document.getElementById('alert');
+  el.textContent = msg;
+  el.className = 'alert show alert-' + type;
+  setTimeout(() => el.className = 'alert', 3500);
+}
+function hideAlert() { document.getElementById('alert').className = 'alert'; }
+
+function renderDashboard() {
+  const totalRaised = donors.reduce((a, d) => a + d.amount, 0) + causes.reduce((a, c) => a + (c.raised||0), 0);
+  document.getElementById('stat-raised').textContent = '$' + totalRaised.toLocaleString();
+  document.getElementById('stat-live').textContent = causes.filter(c => c.status==='live').length;
+  document.getElementById('stat-pending').textContent = applications.filter(a => a.status==='pending').length;
+  document.getElementById('stat-donors').textContent = donors.length;
+
+  const dd = document.getElementById('dashDonations');
+  dd.innerHTML = donors.length === 0 ? '<div class="empty-state">No donations yet</div>' :
+    donors.slice(0,5).map(d => `<div class="donation-item"><span>${d.name} → ${d.cause}</span><span style="color:#34d399;font-weight:600;">$${d.amount}</span></div>`).join('');
+
+  const dc = document.getElementById('dashCauses');
+  const lc = causes.filter(c => c.status==='live');
+  dc.innerHTML = lc.length === 0 ? '<div class="empty-state">No active causes yet</div>' :
+    lc.map(c => `
+      <div class="cause-row">
+        <div class="cause-emoji">${c.emoji}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.title}</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(Math.round((c.raised/c.goal)*100),100)}%;"></div></div>
+        </div>
+        <span style="font-size:12px;color:#34d399;flex-shrink:0;margin-left:8px;">$${c.raised}</span>
+      </div>`).join('');
+}
+
+function renderCausesAdmin() {
+  const c = document.getElementById('causesAdmin');
+  if (causes.length === 0) { c.innerHTML = '<div class="empty-state">No causes yet. Add one above or approve an application.</div>'; return; }
+  c.innerHTML = causes.map(x => `
+    <div class="cause-row">
+      <div class="cause-emoji">${x.emoji}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${x.title}</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.35);">${x.location}</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(Math.round(((x.raised||0)/x.goal)*100),100)}%;"></div></div>
+      </div>
+      <div style="flex-shrink:0;font-size:12px;color:rgba(255,255,255,0.4);text-align:right;margin:0 14px;">
+        <div style="color:#34d399;">$${x.raised||0}</div>
+        <div>of $${x.goal}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button class="action-btn btn-edit" onclick="openEditCause(${x.id})">Edit</button>
+        <button class="action-btn btn-remove" onclick="removeCause(${x.id})">Remove</button>
+      </div>
+    </div>`).join('');
+}
+
+function openAddCause() {
+  editingCauseId = null;
+  document.getElementById('causeModalTitle').textContent = 'Add a cause';
+  ['causeTitle','causeLocation','causeEmoji','causeStory'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('causeGoal').value = '';
+  document.getElementById('causeRaised').value = '0';
+  document.getElementById('causeModal').classList.add('open');
+}
+function openEditCause(id) {
+  editingCauseId = id;
+  const x = causes.find(c => c.id === id);
+  document.getElementById('causeModalTitle').textContent = 'Edit cause';
+  document.getElementById('causeTitle').value = x.title;
+  document.getElementById('causeLocation').value = x.location;
+  document.getElementById('causeEmoji').value = x.emoji;
+  document.getElementById('causeGoal').value = x.goal;
+  document.getElementById('causeRaised').value = x.raised||0;
+  document.getElementById('causeStory').value = x.story||'';
+  document.getElementById('causeModal').classList.add('open');
+}
+function closeCauseModal() { document.getElementById('causeModal').classList.remove('open'); }
+function saveCause() {
+  const title = document.getElementById('causeTitle').value.trim();
+  const location = document.getElementById('causeLocation').value.trim();
+  const emoji = document.getElementById('causeEmoji').value.trim() || '❤️';
+  const goal = parseInt(document.getElementById('causeGoal').value) || 0;
+  const raised = parseInt(document.getElementById('causeRaised').value) || 0;
+  const story = document.getElementById('causeStory').value.trim();
+  if (!title || !goal) { showAlert('Please fill in at least a title and goal amount.', 'danger'); return; }
+  if (editingCauseId) {
+    const x = causes.find(c => c.id === editingCauseId);
+    Object.assign(x, { title, location, emoji, goal, raised, story });
+    showAlert('Cause updated successfully.', 'success');
+  } else {
+    causes.push({ id: Date.now(), title, location, emoji, goal, raised, story, status: 'live' });
+    showAlert('Cause added — now live on site.', 'success');
+  }
+  closeCauseModal();
+  renderCausesAdmin();
+  updatePendingBadge();
+}
+function removeCause(id) {
+  if (!confirm('Remove this cause from the site?')) return;
+  causes = causes.filter(c => c.id !== id);
+  showAlert('Cause removed.', 'danger');
+  renderCausesAdmin();
+  updatePendingBadge();
+}
+
+function renderApps() {
+  const container = document.getElementById('appsAdmin');
+  const filtered = appFilter === 'all' ? applications : applications.filter(a => a.status === appFilter);
+  if (filtered.length === 0) { container.innerHTML = '<div class="empty-state">No applications here.</div>'; return; }
+  container.innerHTML = filtered.map(a => `
+    <div class="cause-row">
+      <div class="cause-emoji">${a.emoji}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;font-weight:500;">${a.name}</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.35);">${a.location} · Submitted ${a.submitted} · Goal $${a.goal}</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${a.need}</div>
+      </div>
+      <span class="badge badge-${a.status === 'live' ? 'live' : a.status === 'denied' ? 'denied' : 'pending'}" style="display:inline-flex;align-items:center;font-size:10px;padding:3px 9px;border-radius:20px;font-weight:500;flex-shrink:0;margin:0 12px;">${a.status === 'live' ? 'approved' : a.status}</span>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button class="action-btn btn-edit" onclick="viewApp(${a.id})">View</button>
+        ${a.status === 'pending' ? `<button class="action-btn btn-approve" onclick="approveApp(${a.id})">Approve</button><button class="action-btn btn-deny" onclick="denyApp(${a.id})">Deny</button>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+function filterApps(f, el) {
+  appFilter = f;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderApps();
+}
+
+function viewApp(id) {
+  const a = applications.find(x => x.id === id);
+  document.getElementById('appModalContent').innerHTML = `
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;">
+      <div class="cause-emoji">${a.emoji}</div>
+      <div><div style="font-size:15px;font-weight:600;">${a.name}</div><div style="font-size:12px;color:rgba(255,255,255,0.4);">${a.location} · Submitted ${a.submitted}</div></div>
+    </div>
+    <div style="background:#252530;border-radius:8px;padding:14px;font-size:13px;color:rgba(255,255,255,0.75);line-height:1.6;margin-bottom:14px;">${a.need}</div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,0.4);">
+      <span>Goal: <strong style="color:#fff;">$${a.goal}</strong></span>
+      <span>Status: <strong style="color:${a.status==='live'?'#34d399':a.status==='denied'?'#f87171':'#fbbf24'};">${a.status==='live'?'approved':a.status}</strong></span>
+    </div>`;
+  document.getElementById('appModalBtns').innerHTML = `
+    ${a.status==='pending'?`<button class="btn-primary" onclick="approveApp(${a.id});closeAppModal()">Approve + go live</button><button class="btn-secondary" onclick="denyApp(${a.id});closeAppModal()">Deny</button>`:''}
+    <button class="btn-secondary" onclick="closeAppModal()">Close</button>`;
+  document.getElementById('appModal').classList.add('open');
+}
+function closeAppModal() { document.getElementById('appModal').classList.remove('open'); }
+
+function approveApp(id) {
+  const a = applications.find(x => x.id === id);
+  a.status = 'live';
+  causes.push({ id: Date.now(), title: a.need.substring(0,60) + (a.need.length>60?'...':''), location: a.location, emoji: a.emoji, goal: a.goal, raised: 0, story: a.need, status: 'live' });
+  showAlert(a.name + "'s cause is now live on site.", 'success');
+  renderApps(); updatePendingBadge();
+}
+function denyApp(id) {
+  const a = applications.find(x => x.id === id);
+  a.status = 'denied';
+  showAlert('Application denied.', 'danger');
+  renderApps(); updatePendingBadge();
+}
+
+function renderDonors() {
+  const c = document.getElementById('donorsAdmin');
+  if (donors.length === 0) { c.innerHTML = '<div class="empty-state">No donors yet.</div>'; return; }
+  c.innerHTML = donors.map(d => `
+    <div class="donor-row">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="avatar">${d.name.split(' ').map(n=>n[0]).join('').substring(0,2)}</div>
+        <div>
+          <div style="font-size:13px;">${d.name}</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.35);">${d.cause} · ${d.date}</div>
+        </div>
+      </div>
+      <div style="color:#34d399;font-weight:600;">$${d.amount}</div>
+    </div>`).join('');
+}
+
+function toggleSetting(el) { el.querySelector('.toggle-switch').classList.toggle('on'); }
+function saveSettings() { showAlert('Settings saved.', 'success'); }
+
+function updatePendingBadge() {
+  const n = applications.filter(a => a.status==='pending').length;
+  document.getElementById('pendingBadge').textContent = n > 0 ? n : '';
+  document.getElementById('stat-pending') && (document.getElementById('stat-pending').textContent = n);
+}
+
+renderDashboard();
+updatePendingBadge();
+</script>
+</body>
+</html>
